@@ -836,19 +836,19 @@ class DeploymentModeManager:
   "user1": {
     "mode": "api",
     "deployed_at": "2025-10-20 15:30:00",
-    "server_ip": "43.156.42.107",
+    "server_ip": "YOUR_SERVER_IP",
     "browser_headless": null
   },
   "user2": {
     "mode": "web",
     "deployed_at": "2025-10-20 16:00:00",
-    "server_ip": "43.134.70.136",
+    "server_ip": "YOUR_SERVER_IP",
     "browser_headless": false
   },
   "user3": {
     "mode": "web",
     "deployed_at": "2025-10-20 16:15:00",
-    "server_ip": "43.159.43.182",
+    "server_ip": "YOUR_SERVER_IP",
     "browser_headless": true
   }
 }
@@ -1326,9 +1326,9 @@ class MainWindow:
 │  ┌────────────────────────────────────────────────┐    │
 │  │ 用户列表 (未部署的用户)                         │    │
 │  ├────────────────────────────────────────────────┤    │
-│  │ ☐ user1          Server: 43.156.42.107         │    │
-│  │ ☐ user2          Server: 43.134.70.136         │    │
-│  │ ☐ user3          Server: 43.159.43.182         │    │
+│  │ ☐ user1          Server: YOUR_SERVER_IP         │    │
+│  │ ☐ user2          Server: YOUR_SERVER_IP         │    │
+│  │ ☐ user3          Server: YOUR_SERVER_IP         │    │
 │  └────────────────────────────────────────────────┘    │
 │                                                          │
 │  ┌────────────────────────────────────────────────┐    │

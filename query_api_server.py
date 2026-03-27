@@ -185,7 +185,7 @@ DASHBOARD_HTML = '''
                     </div>
                     <div class="mb-3">
                         <label class="form-label">服务器IP</label>
-                        <input type="text" class="form-control" id="newServerIP" placeholder="如: 43.134.xxx.xxx">
+                        <input type="text" class="form-control" id="newServerIP" placeholder="如: 192.168.1.xxx">
                     </div>
                     <div class="mb-3">
                         <label class="form-label">备注（可选）</label>

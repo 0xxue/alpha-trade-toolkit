@@ -138,7 +138,7 @@ class BindingPanel:
             bind_controls_frame,
             textvariable=self.server_search_var,
             width=200,
-            placeholder_text="输入IP搜索 (如: 43.159.43)"
+            placeholder_text="输入IP搜索 (如: 192.168.1)"
         )
         self.server_search_entry.pack(side="left", padx=5)
         self.server_search_var.trace('w', self.on_server_search)  # 监听输入变化

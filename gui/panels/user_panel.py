@@ -1189,7 +1189,7 @@ class UserPanel:
                                 continue
 
                             # 从URL中提取IP
-                            # 格式: http://43.134.59.7:5001
+                            # 格式: http://YOUR_SERVER_IP:5001
                             import re
                             ip_match = re.search(r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})', line)
                             if ip_match:

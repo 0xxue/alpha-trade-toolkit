@@ -1,6 +1,6 @@
 # 交易查询API文档
 
-**服务地址**: `http://43.156.89.91:5555`
+**服务地址**: `http://YOUR_SERVER_IP:5555`
 
 ---
 
@@ -61,9 +61,9 @@ GET /api/volume?users=用户名&date=日期
 ### 示例
 
 ```bash
-curl "http://43.156.89.91:5555/api/volume?users=币多多1&date=2026-01-07"
+curl "http://YOUR_SERVER_IP:5555/api/volume?users=币多多1&date=2026-01-07"
 
-curl "http://43.156.89.91:5555/api/volume?users=币多多1,币多多2&date=2026-01-07"
+curl "http://YOUR_SERVER_IP:5555/api/volume?users=币多多1,币多多2&date=2026-01-07"
 ```
 
 ---
@@ -116,7 +116,7 @@ GET /api/token/check?users=用户名
 ### 示例
 
 ```bash
-curl "http://43.156.89.91:5555/api/token/check?users=币多多1,币多多2"
+curl "http://YOUR_SERVER_IP:5555/api/token/check?users=币多多1,币多多2"
 ```
 
 ---

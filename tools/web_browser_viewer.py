@@ -31,7 +31,7 @@ class WebBrowserViewer:
 
         # 服务器IP输入
         ctk.CTkLabel(control_frame, text="服务器IP:", font=ctk.CTkFont(size=14)).pack(side="left", padx=5)
-        self.ip_entry = ctk.CTkEntry(control_frame, width=200, placeholder_text="例如: 43.133.183.24")
+        self.ip_entry = ctk.CTkEntry(control_frame, width=200, placeholder_text="例如: 192.168.1.100")
         self.ip_entry.pack(side="left", padx=5)
 
         # 端口输入

@@ -527,11 +527,11 @@ class MonitorManagerPanel(ctk.CTkFrame):
             with open(file_path, 'r', encoding='utf-8-sig') as f:  # utf-8-sig处理BOM
                 reader = csv.DictReader(f)
                 for row in reader:
-                    # 从QR扫码网址提取IP，格式: http://43.156.83.17:5001
+                    # 从QR扫码网址提取IP，格式: http://YOUR_SERVER_IP:5001
                     qr_url = row.get('QR扫码网址', '')
                     if qr_url:
                         # 提取IP地址
-                        # http://43.156.83.17:5001 -> 43.156.83.17
+                        # http://YOUR_SERVER_IP:5001 -> YOUR_SERVER_IP
                         try:
                             ip = qr_url.split('//')[1].split(':')[0]
                             imported_ips.add(ip)
