@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>团队管理 - {{ leader_username }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+        }
+        .container {
+            max-width: 1400px;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: bold;
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: bold;
+        }
+        .btn-info {
+            background: linear-gradient(135deg, #17a2b8 0%, #5bc0de 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: bold;
+            color: white;
+        }
+        .table {
+            margin-bottom: 0;
+        }
+        .status-ok {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .status-expired {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .status-unknown {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        .leader-badge {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            margin-left: 5px;
+        }
+        .username-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .username-link:hover {
+            text-decoration: underline;
+        }
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+
+        /* 树形结构样式 */
+        .tree-indent {
+            display: inline-block;
+        }
+        .tree-toggle {
+            cursor: pointer;
+            user-select: none;
+            display: inline-block;
+            width: 20px;
+            text-align: center;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .tree-toggle:hover {
+            color: #764ba2;
+        }
+        .tree-row {
+            transition: background-color 0.2s;
+        }
+        .tree-row.collapsed {
+            display: none;
+        }
+        .tree-depth-1 { padding-left: 20px; }
+        .tree-depth-2 { padding-left: 40px; }
+        .tree-depth-3 { padding-left: 60px; }
+        .tree-depth-4 { padding-left: 80px; }
+        .tree-depth-5 { padding-left: 100px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部信息 -->
+        <div class="card stats-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h2 class="card-title">
+                            {% if is_super_leader %}
+                            ⭐ {{ leader_username }} 的团队（超级团队长）
+                            {% else %}
+                            👨‍💼 {{ leader_username }} 的团队
+                            {% endif %}
+                        </h2>
+                        {% if is_super_leader %}
+                        <p class="text-white-50 mb-0">可查看所有层级下级</p>
+                        {% else %}
+                        <p class="text-white-50 mb-0">仅显示直接下级</p>
+                        {% endif %}
+                    </div>
+                    <button class="btn btn-sm btn-outline-light" onclick="logout()">
+                        🚪 退出登录
+                    </button>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <h5>👤 直接下级</h5>
+                        <h3>{{ stats.direct_subordinates }} 人</h3>
+                    </div>
+                    <div class="col-md-4">
+                        <h5>👥 团队总人数</h5>
+                        <h3>{{ stats.total_subordinates }} 人</h3>
+                    </div>
+                    <div class="col-md-4">
+                        <h5>👑 下级团队长</h5>
+                        <h3>{{ stats.sub_leaders }} 人</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="card">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <button class="btn btn-primary w-100" onclick="checkTokens()">
+                            🔍 检测Token状态
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-primary w-100" onclick="checkRemainingTime()">
+                            ⏰ 查询剩余时间
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-info w-100" onclick="quickQueryVolumes()">
+                            ⚡ 快捷查询交易量<br>
+                            <small style="font-size: 0.75rem;">(快速读取刷量总记录)</small>
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-success w-100" onclick="queryVolumes()">
+                            📈 查询交易量<br>
+                            <small style="font-size: 0.75rem;">(通过订单查询)</small>
+                        </button>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <button class="btn btn-warning w-100" onclick="check2FASecrets()">
+                            🔐 检查2FA秘钥
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <button class="btn btn-info w-100" onclick="exportSelectedQRURLs()">
+                            📥 导出勾选QR网址
+                        </button>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label for="dateInput" class="form-label">查询日期（交易量查询使用）：</label>
+                    <input type="date" class="form-control" id="dateInput" value="{{ today }}">
+                </div>
+            </div>
+        </div>
+
+        <!-- 加载进度 -->
+        <div class="loading" id="loading">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3" id="loadingText">正在处理中...</p>
+            <div class="progress mt-2" style="height: 25px;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated"
+                     role="progressbar"
+                     id="progressBar"
+                     style="width: 0%">0%</div>
+            </div>
+        </div>
+
+        <!-- 下级列表 -->
+        <div class="card">
+            <div class="card-body">
+                <h4 class="card-title">下级列表</h4>
+
+                <!-- 筛选和排序区域 -->
+                <div class="row mb-3 g-2">
+                    <div class="col-md-4">
+                        <label class="form-label mb-1">🔍 搜索用户名</label>
+                        <input type="text" class="form-control" id="usernameFilter"
+                               placeholder="输入用户名进行筛选..."
+                               oninput="applyFilters()">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label mb-1">📊 Token状态筛选</label>
+                        <select class="form-select" id="tokenStatusFilter" onchange="applyFilters()">
+                            <option value="all">全部状态</option>
+                            <option value="valid">✅ 有效</option>
+                            <option value="expired">❌ 过期</option>
+                            <option value="unknown">⚠️ 未知</option>
+                            <option value="unchecked">未检测</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label mb-1">⏱️ 剩余时间排序</label>
+                        <select class="form-select" id="timeSort" onchange="applyFilters()">
+                            <option value="none">不排序</option>
+                            <option value="asc">剩余时间 ⬆️ (少→多)</option>
+                            <option value="desc">剩余时间 ⬇️ (多→少)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-secondary w-100" onclick="clearFilters()">
+                            🔄 清除筛选
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 40px;">
+                                    <input type="checkbox" id="selectAll" onchange="toggleSelectAll()" checked>
+                                </th>
+                                <th>用户名</th>
+                                <th>备注</th>
+                                <th>角色</th>
+                                <th>QR扫码网址</th>
+                                <th>Token状态</th>
+                                <th>剩余时间</th>
+                                <th>交易量(USDT)</th>
+                                <th>2FA秘钥</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subordinatesTable">
+                            <!-- 将由JavaScript动态填充 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if not subordinates %}
+                <div class="text-center text-muted">
+                    <p>暂无下级</p>
+                </div>
+                {% endif %}
+
+                <!-- 分页控制 -->
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div>
+                        显示 <span id="showingStart">0</span> - <span id="showingEnd">0</span> / 共 <span id="totalCount">0</span> 个用户
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="crossPageSelect" onchange="toggleCrossPageSelect()">
+                            <label class="form-check-label" for="crossPageSelect">
+                                跨页选择
+                            </label>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <label for="pageSizeSelect" class="mb-0">每页显示：</label>
+                            <select id="pageSizeSelect" class="form-select form-select-sm" style="width: 80px;" onchange="changePageSize()">
+                                <option value="20">20</option>
+                                <option value="40" selected>40</option>
+                                <option value="60">60</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+                    </div>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0" id="pagination">
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+
+        <!-- 返回按钮 -->
+        <div class="text-center mb-4">
+            <a href="/" class="btn btn-secondary">← 返回团队长列表</a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const subordinatesOriginal = {{ subordinates | tojson }};  // 保存原始数据
+        let subordinates = [...subordinatesOriginal];  // 当前显示的数据（经过筛选和排序）
+        let totalUsers = subordinates.length;
+        let completedUsers = 0;
+        const leaderUsername = '{{ leader_username }}';  // 当前团队长用户名
+        const notesData = {{ notes | tojson }};  // 备注数据
+
+        // 分页状态
+        let currentPage = 1;
+        let pageSize = 40;
+        let selectedUsers = new Set(); // 存储选中的用户名
+        let crossPageSelect = false; // 是否启用跨页选择
+
+        // 存储每个用户的Token状态和剩余时间（用于筛选和排序）
+        let userTokenStatus = {};  // { username: 'valid'|'expired'|'unknown'|'unchecked' }
+        let userRemainingTime = {};  // { username: totalSeconds }
+
+        function updateProgress(increment = true) {
+            if (increment) completedUsers++;
+            const percentage = Math.round((completedUsers / totalUsers) * 100);
+            const progressBar = document.getElementById('progressBar');
+            progressBar.style.width = percentage + '%';
+            progressBar.textContent = percentage + '%';
+        }
+
+        function showLoading(text) {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('loadingText').textContent = text;
+            completedUsers = 0;
+            updateProgress(false);
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+            completedUsers = 0;
+        }
+
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAll');
+            const checkboxes = document.querySelectorAll('.user-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = selectAll.checked;
+                // 更新选中状态
+                if (crossPageSelect) {
+                    if (selectAll.checked) {
+                        selectedUsers.add(cb.value);
+                    } else {
+                        selectedUsers.delete(cb.value);
+                    }
+                }
+            });
+        }
+
+        function onUserCheckboxChange(checkbox) {
+            if (crossPageSelect) {
+                if (checkbox.checked) {
+                    selectedUsers.add(checkbox.value);
+                } else {
+                    selectedUsers.delete(checkbox.value);
+                }
+            }
+
+            // 更新全选框状态
+            const totalCheckboxes = document.querySelectorAll('.user-checkbox').length;
+            const checkedCheckboxes = document.querySelectorAll('.user-checkbox:checked').length;
+            document.getElementById('selectAll').checked = totalCheckboxes === checkedCheckboxes;
+        }
+
+        function getSelectedUsernames() {
+            if (crossPageSelect) {
+                return Array.from(selectedUsers);
+            } else {
+                // 只返回当前页选中的用户
+                const checkboxes = document.querySelectorAll('.user-checkbox:checked');
+                return Array.from(checkboxes).map(cb => cb.value);
+            }
+        }
+
+        function toggleCrossPageSelect() {
+            crossPageSelect = document.getElementById('crossPageSelect').checked;
+            if (!crossPageSelect) {
+                // 关闭跨页选择时，清空跨页选择的用户
+                selectedUsers.clear();
+            } else {
+                // 开启跨页选择时，将当前页选中的用户加入集合
+                const checkboxes = document.querySelectorAll('.user-checkbox:checked');
+                checkboxes.forEach(cb => selectedUsers.add(cb.value));
+            }
+        }
+
+        // 跟踪展开/折叠状态
+        const expandedNodes = new Set();
+
+        function toggleNode(username) {
+            if (expandedNodes.has(username)) {
+                expandedNodes.delete(username);
+                collapseChildren(username);
+            } else {
+                expandedNodes.add(username);
+                expandChildren(username);
+            }
+            updateToggleIcon(username);
+        }
+
+        function collapseChildren(parentUsername) {
+            // 递归隐藏所有子节点
+            subordinates.forEach(sub => {
+                if (sub.parent === parentUsername) {
+                    const row = document.querySelector(`tr[data-username="${sub.username}"]`);
+                    if (row) {
+                        row.classList.add('collapsed');
+                        // 递归折叠子节点的子节点
+                        if (sub.has_children) {
+                            expandedNodes.delete(sub.username);
+                            collapseChildren(sub.username);
+                        }
+                    }
+                }
+            });
+        }
+
+        function expandChildren(parentUsername) {
+            // 显示直接子节点
+            subordinates.forEach(sub => {
+                if (sub.parent === parentUsername) {
+                    const row = document.querySelector(`tr[data-username="${sub.username}"]`);
+                    if (row) {
+                        row.classList.remove('collapsed');
+                    }
+                }
+            });
+        }
+
+        function updateToggleIcon(username) {
+            const toggle = document.querySelector(`[data-toggle-user="${username}"]`);
+            if (toggle) {
+                toggle.textContent = expandedNodes.has(username) ? '▼' : '▶';
+            }
+        }
+
+        // 筛选和排序功能
+        function applyFilters() {
+            // 获取筛选条件
+            const usernameFilter = document.getElementById('usernameFilter').value.toLowerCase().trim();
+            const tokenStatusFilter = document.getElementById('tokenStatusFilter').value;
+            const timeSort = document.getElementById('timeSort').value;
+
+            // 从原始数据开始筛选
+            let filtered = [...subordinatesOriginal];
+
+            // 1. 用户名筛选
+            if (usernameFilter) {
+                filtered = filtered.filter(sub => sub.username.toLowerCase().includes(usernameFilter));
+            }
+
+            // 2. Token状态筛选
+            if (tokenStatusFilter !== 'all') {
+                filtered = filtered.filter(sub => {
+                    const status = userTokenStatus[sub.username] || 'unchecked';
+                    return status === tokenStatusFilter;
+                });
+            }
+
+            // 3. 按剩余时间排序
+            if (timeSort !== 'none') {
+                filtered.sort((a, b) => {
+                    const timeA = userRemainingTime[a.username];
+                    const timeB = userRemainingTime[b.username];
+
+                    // 没有时间数据的放在最后
+                    if (timeA === undefined && timeB === undefined) return 0;
+                    if (timeA === undefined) return 1;
+                    if (timeB === undefined) return -1;
+
+                    if (timeSort === 'asc') {
+                        return timeA - timeB;  // 升序：少→多
+                    } else {
+                        return timeB - timeA;  // 降序：多→少
+                    }
+                });
+            }
+
+            // 更新subordinates数组
+            subordinates = filtered;
+
+            // 重置到第一页
+            currentPage = 1;
+
+            // 重新渲染表格
+            renderTable();
+        }
+
+        function clearFilters() {
+            // 清除所有筛选条件
+            document.getElementById('usernameFilter').value = '';
+            document.getElementById('tokenStatusFilter').value = 'all';
+            document.getElementById('timeSort').value = 'none';
+
+            // 重新应用筛选（实际上是重置）
+            applyFilters();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('subordinatesTable');
+            tbody.innerHTML = '';
+
+            const totalPages = Math.ceil(subordinates.length / pageSize);
+            const startIdx = (currentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, subordinates.length);
+
+            // 更新显示计数
+            document.getElementById('showingStart').textContent = subordinates.length > 0 ? startIdx + 1 : 0;
+            document.getElementById('showingEnd').textContent = endIdx;
+            document.getElementById('totalCount').textContent = subordinates.length;
+
+            // 渲染当前页的用户
+            for (let i = startIdx; i < endIdx; i++) {
+                const sub = subordinates[i];
+                const tr = document.createElement('tr');
+                tr.setAttribute('data-username', sub.username);
+                tr.classList.add('tree-row');
+
+                // 如果有父节点且父节点未展开，则隐藏此行
+                if (sub.parent && !expandedNodes.has(sub.parent)) {
+                    tr.classList.add('collapsed');
+                }
+
+                // 根据是否启用跨页选择来决定是否选中
+                const isChecked = crossPageSelect ? selectedUsers.has(sub.username) : true;
+
+                // 构建用户名单元格内容（包含树形结构的缩进和展开/折叠图标）
+                let usernameCell = '';
+
+                // 添加缩进
+                if (sub.depth > 0) {
+                    usernameCell += `<span class="tree-depth-${sub.depth}"></span>`;
+                }
+
+                // 添加展开/折叠图标（仅对有子节点的用户）
+                if (sub.has_children) {
+                    const isExpanded = expandedNodes.has(sub.username);
+                    usernameCell += `<span class="tree-toggle" data-toggle-user="${sub.username}" onclick="toggleNode('${sub.username}')">${isExpanded ? '▼' : '▶'}</span>`;
+                } else if (sub.depth > 0) {
+                    // 没有子节点的非顶级用户，添加占位符保持对齐
+                    usernameCell += '<span style="display:inline-block;width:20px;"></span>';
+                }
+
+                // 添加用户名和徽章
+                if (sub.is_leader) {
+                    usernameCell += `<a href="/team/${sub.username}" class="username-link">${sub.username}</a>`;
+                    usernameCell += '<span class="leader-badge">团队长</span>';
+                } else {
+                    usernameCell += sub.username;
+                }
+
+                // 获取备注内容
+                const currentNote = notesData[sub.username] || '';
+
+                tr.innerHTML = `
+                    <td>
+                        <input type="checkbox" class="user-checkbox" value="${sub.username}"
+                               ${isChecked ? 'checked' : ''}
+                               onchange="onUserCheckboxChange(this)">
+                    </td>
+                    <td>${usernameCell}</td>
+                    <td>
+                        ${sub.is_self ? '<span class="text-muted">（自己）</span>' : `
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="text"
+                                       class="form-control form-control-sm note-input"
+                                       data-username="${sub.username}"
+                                       value="${currentNote}"
+                                       placeholder="添加备注..."
+                                       style="min-width: 120px;"
+                                       onchange="saveNote('${sub.username}', this.value)">
+                                <button class="btn btn-sm btn-outline-secondary"
+                                        onclick="clearNote('${sub.username}')"
+                                        title="清除备注"
+                                        style="padding: 2px 8px;">✕</button>
+                            </div>
+                        `}
+                    </td>
+                    <td>${sub.is_leader ? '团队长' : '普通成员'}</td>
+                    <td>
+                        ${sub.qr_url ? `<a href="${sub.qr_url}" target="_blank">${sub.qr_url}</a>` : '<span class="text-muted">未绑定服务器</span>'}
+                    </td>
+                    <td class="token-status">-</td>
+                    <td class="token-remaining">-</td>
+                    <td class="volume-data">-</td>
+                    <td class="twofa-status">-</td>
+                `;
+
+                tbody.appendChild(tr);
+            }
+
+            renderPagination();
+        }
+
+        function renderPagination() {
+            const pagination = document.getElementById('pagination');
+            pagination.innerHTML = '';
+
+            const totalPages = Math.ceil(subordinates.length / pageSize);
+
+            if (totalPages <= 1) {
+                return; // 不需要分页
+            }
+
+            // 上一页按钮
+            const prevLi = document.createElement('li');
+            prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
+            prevLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${currentPage - 1}); return false;">上一页</a>`;
+            pagination.appendChild(prevLi);
+
+            // 页码按钮（智能显示）
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+
+            // 如果在开头，多显示后面的页码
+            if (currentPage <= 3) {
+                endPage = Math.min(totalPages, 5);
+            }
+
+            // 如果在结尾，多显示前面的页码
+            if (currentPage >= totalPages - 2) {
+                startPage = Math.max(1, totalPages - 4);
+            }
+
+            // 第一页
+            if (startPage > 1) {
+                const li = document.createElement('li');
+                li.className = 'page-item';
+                li.innerHTML = `<a class="page-link" href="#" onclick="changePage(1); return false;">1</a>`;
+                pagination.appendChild(li);
+
+                if (startPage > 2) {
+                    const li = document.createElement('li');
+                    li.className = 'page-item disabled';
+                    li.innerHTML = `<a class="page-link" href="#">...</a>`;
+                    pagination.appendChild(li);
+                }
+            }
+
+            // 中间页码
+            for (let i = startPage; i <= endPage; i++) {
+                const li = document.createElement('li');
+                li.className = `page-item ${i === currentPage ? 'active' : ''}`;
+                li.innerHTML = `<a class="page-link" href="#" onclick="changePage(${i}); return false;">${i}</a>`;
+                pagination.appendChild(li);
+            }
+
+            // 最后一页
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    const li = document.createElement('li');
+                    li.className = 'page-item disabled';
+                    li.innerHTML = `<a class="page-link" href="#">...</a>`;
+                    pagination.appendChild(li);
+                }
+
+                const li = document.createElement('li');
+                li.className = 'page-item';
+                li.innerHTML = `<a class="page-link" href="#" onclick="changePage(${totalPages}); return false;">${totalPages}</a>`;
+                pagination.appendChild(li);
+            }
+
+            // 下一页按钮
+            const nextLi = document.createElement('li');
+            nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
+            nextLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${currentPage + 1}); return false;">下一页</a>`;
+            pagination.appendChild(nextLi);
+        }
+
+        function changePage(page) {
+            const totalPages = Math.ceil(subordinates.length / pageSize);
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderTable();
+        }
+
+        function changePageSize() {
+            pageSize = parseInt(document.getElementById('pageSizeSelect').value);
+            currentPage = 1; // 重置到第一页
+            renderTable();
+        }
+
+        async function checkTokens() {
+            const usernames = getSelectedUsernames();
+
+            if (usernames.length === 0) {
+                alert('请至少选择一个用户');
+                return;
+            }
+
+            totalUsers = usernames.length;
+            let completed = 0;
+
+            // 重置进度
+            completedUsers = 0;
+            updateProgress();
+            showLoading(`正在检测Token状态... 0/${usernames.length}`);
+
+            // 批量并发检查（每批5个）
+            const batchSize = 5;
+            for (let i = 0; i < usernames.length; i += batchSize) {
+                const batch = usernames.slice(i, i + batchSize);
+
+                // 并发检查这一批
+                const promises = batch.map(username => checkOneToken(username));
+                await Promise.all(promises);
+
+                completed += batch.length;
+                showLoading(`正在检测Token状态... ${completed}/${usernames.length}`);
+            }
+
+            setTimeout(hideLoading, 500);
+        }
+
+        async function checkRemainingTime() {
+            const usernames = getSelectedUsernames();
+
+            if (usernames.length === 0) {
+                alert('请至少选择一个用户');
+                return;
+            }
+
+            totalUsers = usernames.length;
+            let completed = 0;
+
+            // 重置进度
+            completedUsers = 0;
+            updateProgress();
+            showLoading(`正在查询剩余时间... 0/${usernames.length}`);
+
+            // 批量并发查询（每批5个）
+            const batchSize = 5;
+            for (let i = 0; i < usernames.length; i += batchSize) {
+                const batch = usernames.slice(i, i + batchSize);
+
+                // 并发查询这一批
+                const promises = batch.map(username => checkOneRemainingTime(username));
+                await Promise.all(promises);
+
+                completed += batch.length;
+                showLoading(`正在查询剩余时间... ${completed}/${usernames.length}`);
+            }
+
+            setTimeout(hideLoading, 500);
+        }
+
+        async function checkOneRemainingTime(username) {
+            try {
+                const response = await fetch('/api/check_remaining_time', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ usernames: [username] })
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.results[username]) {
+                    const result = data.results[username];
+                    const row = document.querySelector(`tr[data-username="${username}"]`);
+                    const remainingCell = row.querySelector('.token-remaining');
+
+                    if (result.success) {
+                        const days = result.remaining_days || 0;
+                        const hours = result.remaining_hours || 0;
+                        const minutes = result.remaining_minutes || 0;
+                        const totalSeconds = result.total_seconds || 0;
+                        let remainingText = '';
+                        let colorClass = '';
+
+                        // 保存剩余时间数据（用于排序）
+                        userRemainingTime[username] = totalSeconds;
+
+                        // 更新Token状态
+                        if (totalSeconds > 0) {
+                            userTokenStatus[username] = 'valid';
+                        } else {
+                            userTokenStatus[username] = 'expired';
+                        }
+
+                        // 构建时间文本
+                        if (days > 0) {
+                            remainingText = `${days}天 ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                        } else if (hours > 0 || minutes > 0) {
+                            remainingText = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                        } else {
+                            remainingText = '已过期';
+                        }
+
+                        // 设置颜色
+                        if (days > 2) {
+                            colorClass = 'status-ok';
+                        } else if (days >= 1) {
+                            colorClass = 'text-warning';
+                        } else if (hours > 0 || minutes > 0) {
+                            colorClass = 'status-expired';
+                        } else {
+                            colorClass = 'status-expired';
+                        }
+
+                        remainingCell.innerHTML = `<span class="${colorClass}">${remainingText}</span>`;
+                    } else {
+                        remainingCell.innerHTML = `<span class="text-danger">查询失败: ${result.error || '未知错误'}</span>`;
+                        userTokenStatus[username] = 'unknown';
+                    }
+                } else {
+                    const row = document.querySelector(`tr[data-username="${username}"]`);
+                    const remainingCell = row.querySelector('.token-remaining');
+                    remainingCell.innerHTML = '<span class="text-danger">查询失败</span>';
+                    userTokenStatus[username] = 'unknown';
+                }
+
+                updateProgress();
+            } catch (error) {
+                console.error(`查询 ${username} 剩余时间失败:`, error);
+                const row = document.querySelector(`tr[data-username="${username}"]`);
+                const remainingCell = row.querySelector('.token-remaining');
+                remainingCell.innerHTML = '<span class="text-danger">查询失败</span>';
+                userTokenStatus[username] = 'unknown';
+            }
+        }
+
+        async function checkOneToken(username) {
+            try {
+                const response = await fetch('/api/check_tokens', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ usernames: [username] })  // 只检查一个用户
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.results[username]) {
+                    const result = data.results[username];
+                    const row = document.querySelector(`tr[data-username="${username}"]`);
+                    const statusCell = row.querySelector('.token-status');
+                    const remainingCell = row.querySelector('.token-remaining');
+
+                    if (result.success && result.status === 'ok') {
+                        statusCell.innerHTML = '<span class="status-ok">✅ 有效</span>';
+                        userTokenStatus[username] = 'valid';
+
+                        // 显示剩余时间（详细格式）
+                        if (result.remaining_days !== undefined) {
+                            const days = result.remaining_days || 0;
+                            const hours = result.remaining_hours || 0;
+                            const minutes = result.remaining_minutes || 0;
+                            const totalSeconds = result.total_seconds || 0;
+                            let remainingText = '';
+                            let colorClass = '';
+
+                            // 保存剩余时间数据（用于排序）
+                            userRemainingTime[username] = totalSeconds;
+
+                            // 构建时间文本
+                            if (days > 0) {
+                                remainingText = `${days}天 ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                            } else if (hours > 0 || minutes > 0) {
+                                remainingText = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                            } else {
+                                remainingText = '已过期';
+                            }
+
+                            // 设置颜色
+                            if (days > 2) {
+                                colorClass = 'status-ok';
+                            } else if (days >= 1) {
+                                colorClass = 'text-warning';
+                            } else if (hours > 0 || minutes > 0) {
+                                colorClass = 'status-expired';
+                            } else {
+                                colorClass = 'status-expired';
+                            }
+
+                            remainingCell.innerHTML = `<span class="${colorClass}">${remainingText}</span>`;
+                        } else {
+                            remainingCell.innerHTML = '<span class="text-muted">-</span>';
+                        }
+                    } else if (result.status === 'expired') {
+                        statusCell.innerHTML = '<span class="status-expired">❌ 过期</span>';
+                        remainingCell.innerHTML = '<span class="status-expired">已过期</span>';
+                        userTokenStatus[username] = 'expired';
+                        userRemainingTime[username] = 0;
+                    } else {
+                        statusCell.innerHTML = `<span class="status-unknown">⚠️ 未知 (${result.error || ''})</span>`;
+                        remainingCell.innerHTML = '<span class="text-muted">-</span>';
+                        userTokenStatus[username] = 'unknown';
+                    }
+                } else {
+                    const row = document.querySelector(`tr[data-username="${username}"]`);
+                    const statusCell = row.querySelector('.token-status');
+                    const remainingCell = row.querySelector('.token-remaining');
+                    statusCell.innerHTML = '<span class="status-unknown">⚠️ 检测失败</span>';
+                    remainingCell.innerHTML = '<span class="text-muted">-</span>';
+                    userTokenStatus[username] = 'unknown';
+                }
+
+                updateProgress();
+            } catch (error) {
+                console.error(`检测 ${username} Token失败:`, error);
+                const row = document.querySelector(`tr[data-username="${username}"]`);
+                const statusCell = row.querySelector('.token-status');
+                statusCell.innerHTML = '<span class="status-unknown">⚠️ 检测失败</span>';
+                userTokenStatus[username] = 'unknown';
+            }
+        }
+
+        async function queryVolumes() {
+            const usernames = getSelectedUsernames();
+
+            if (usernames.length === 0) {
+                alert('请至少选择一个用户');
+                return;
+            }
+
+            // 弹窗推荐使用快捷查询
+            if (!confirm('💡 推荐使用"快捷查询交易量"，速度更快！\n\n当前选择的是"查询交易量"（通过订单查询），速度较慢。\n\n是否继续使用订单查询？')) {
+                return;
+            }
+
+            const date = document.getElementById('dateInput').value;
+            totalUsers = usernames.length;
+            let completed = 0;
+
+            // 重置进度
+            completedUsers = 0;
+            updateProgress();
+            showLoading(`正在查询交易量... 0/${usernames.length}`);
+
+            // 批量并发查询（每批5个，防止某台服务器响应慢导致整批卡住）
+            const batchSize = 5;
+            for (let i = 0; i < usernames.length; i += batchSize) {
+                const batch = usernames.slice(i, i + batchSize);
+
+                // 并发查询这一批（使用allSettled，即使有失败也不影响其他）
+                const promises = batch.map(username => queryOneVolume(username, date));
+                await Promise.allSettled(promises);
+
+                completed += batch.length;
+                showLoading(`正在查询交易量... ${completed}/${usernames.length}`);
+            }
+
+            setTimeout(hideLoading, 500);
+        }
+
+        async function queryOneVolume(username, date) {
+            try {
+                // 添加2分钟超时控制（和后端的120秒超时保持一致）
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 120000); // 120秒 = 2分钟
+
+                const response = await fetch('/api/query_volumes', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        usernames: [username],  // 只查询一个用户
+                        date: date
+                    }),
+                    signal: controller.signal  // 添加超时信号
+                });
+
+                clearTimeout(timeoutId);  // 清除超时计时器
+
+                const data = await response.json();
+
+                if (data.success && data.results[username]) {
+                    const result = data.results[username];
+                    const row = document.querySelector(`tr[data-username="${username}"]`);
+                    const volumeCell = row.querySelector('.volume-data');
+
+                    if (result.success) {
+                        const volume = result.total_volume_usdt || 0;
+                        volumeCell.innerHTML = `<span class="text-success fw-bold">${volume.toFixed(2)}</span>`;
+                    } else {
+                        volumeCell.innerHTML = `<span class="text-danger">查询失败: ${result.error || '未知错误'}</span>`;
+                    }
+                } else {
+                    const row = document.querySelector(`tr[data-username="${username}"]`);
+                    const volumeCell = row.querySelector('.volume-data');
+                    volumeCell.innerHTML = `<span class="text-danger">查询失败</span>`;
+                }
+
+                updateProgress();
+            } catch (error) {
+                console.error(`查询 ${username} 交易量失败:`, error);
+                const row = document.querySelector(`tr[data-username="${username}"]`);
+                const volumeCell = row.querySelector('.volume-data');
+
+                // 判断是否为超时错误
+                if (error.name === 'AbortError') {
+                    volumeCell.innerHTML = `<span class="text-danger">⏱️ 请求超时(2分钟)</span>`;
+                } else if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+                    volumeCell.innerHTML = `<span class="text-danger">🔌 网络连接失败</span>`;
+                } else {
+                    volumeCell.innerHTML = `<span class="text-danger">❌ 查询失败: ${error.message}</span>`;
+                }
+
+                updateProgress();
+            }
+        }
+
+        async function quickQueryVolumes() {
+            const usernames = getSelectedUsernames();
+
+            if (usernames.length === 0) {
+                alert('请至少选择一个用户');
+                return;
+            }
+
+            totalUsers = usernames.length;
+            let completed = 0;
+
+            // 重置进度
+            completedUsers = 0;
+            updateProgress();
+            showLoading(`正在快速查询交易量... 0/${usernames.length}`);
+
+            // 批量并发查询（每批5个，防止某台服务器响应慢导致整批卡住）
+            const batchSize = 5;
+            for (let i = 0; i < usernames.length; i += batchSize) {
+                const batch = usernames.slice(i, i + batchSize);
+
+                // 并发查询这一批（使用allSettled，即使有失败也不影响其他）
+                const promises = batch.map(username => quickQueryOneVolume(username));
+                await Promise.allSettled(promises);
+
+                completed += batch.length;
+                showLoading(`正在快速查询交易量... ${completed}/${usernames.length}`);
+            }
+
+            setTimeout(hideLoading, 500);
+        }
+
+        async function quickQueryOneVolume(username) {
+            try {
+                // 🎯 找到该用户对应的服务器QR URL
+                const sub = subordinates.find(s => s.username === username);
+                if (!sub || !sub.qr_url) {
+                    const row = document.querySelector(`tr[data-username="${username}"]`);
+                    const volumeCell = row.querySelector('.volume-data');
+                    volumeCell.innerHTML = `<span class="text-muted">未绑定服务器</span>`;
+                    updateProgress();
+                    return;
+                }
+
+                // 🎯 向该用户所在的服务器发送查询请求（Web QR服务统一运行在5003端口）
+                const serverUrl = sub.qr_url.replace('/qr', '');  // qr_url已包含正确端口（5003）
+                const apiUrl = `${serverUrl}/api/quick_query_volumes`;
+
+                // 添加2分钟超时控制
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 120000); // 120秒 = 2分钟
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({}),  // 🎯 不传用户名，直接返回服务器上所有用户
+                    signal: controller.signal  // 添加超时信号
+                });
+
+                clearTimeout(timeoutId);  // 清除超时计时器
+
+                const data = await response.json();
+                const row = document.querySelector(`tr[data-username="${username}"]`);
+                const volumeCell = row.querySelector('.volume-data');
+
+                if (data.success && data.all_users) {
+                    // 🎯 从服务器返回的所有用户中查找当前用户
+                    const result = data.all_users[username];
+
+                    if (result && result.success) {
+                        const volume = result.total_volume_usdt || 0;
+                        const tradingDate = result.trading_date || result.record_date || '';
+                        const recordTime = result.record_time || '';
+                        const batchCount = result.batch_count || 1;
+                        const isAccumulated = result.is_accumulated || false;
+
+                        // 显示交易量和记录时间
+                        let displayHtml = `
+                            <div>
+                                <span class="text-success fw-bold">${volume.toFixed(2)}</span>
+                        `;
+
+                        // 如果是累加结果，显示批次数
+                        if (isAccumulated) {
+                            displayHtml += `<span class="badge bg-info ms-1" style="font-size: 0.7rem;">累加×${batchCount}</span>`;
+                        }
+
+                        displayHtml += `
+                                <br>
+                                <small class="text-muted" style="font-size: 0.75rem;">
+                                    📅 交易日: ${tradingDate}<br>
+                                    🕐 最后记录: ${recordTime}
+                                </small>
+                            </div>
+                        `;
+
+                        volumeCell.innerHTML = displayHtml;
+                    } else {
+                        volumeCell.innerHTML = `<span class="text-warning">未找到交易记录</span>`;
+                    }
+                } else {
+                    volumeCell.innerHTML = `<span class="text-danger">查询失败: ${data.error || '未知错误'}</span>`;
+                }
+
+                updateProgress();
+            } catch (error) {
+                console.error(`快速查询 ${username} 交易量失败:`, error);
+                const row = document.querySelector(`tr[data-username="${username}"]`);
+                const volumeCell = row.querySelector('.volume-data');
+
+                // 判断是否为超时错误
+                if (error.name === 'AbortError') {
+                    volumeCell.innerHTML = `<span class="text-danger">⏱️ 请求超时(2分钟)</span>`;
+                } else if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+                    volumeCell.innerHTML = `<span class="text-danger">🔌 网络连接失败</span>`;
+                } else {
+                    volumeCell.innerHTML = `<span class="text-danger">❌ 查询失败: ${error.message}</span>`;
+                }
+
+                updateProgress();
+            }
+        }
+
+        async function check2FASecrets() {
+            const usernames = getSelectedUsernames();
+
+            if (usernames.length === 0) {
+                alert('请至少选择一个用户');
+                return;
+            }
+
+            totalUsers = usernames.length;
+            let completed = 0;
+
+            // 重置进度
+            completedUsers = 0;
+            updateProgress(false);
+            showLoading(`正在检查2FA秘钥... 0/${usernames.length}`);
+
+            // 批量并发检查（每批5个）
+            const batchSize = 5;
+            for (let i = 0; i < usernames.length; i += batchSize) {
+                const batch = usernames.slice(i, i + batchSize);
+
+                // 并发检查这一批
+                const promises = batch.map(username => checkOne2FA(username));
+                await Promise.all(promises);
+
+                completed += batch.length;
+                showLoading(`正在检查2FA秘钥... ${completed}/${usernames.length}`);
+            }
+
+            setTimeout(hideLoading, 500);
+        }
+
+        async function checkOne2FA(username) {
+            try {
+                const response = await fetch('/api/check_2fa', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ usernames: [username] })
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.results[username]) {
+                    const result = data.results[username];
+                    const row = document.querySelector(`tr[data-username="${username}"]`);
+                    const twofaCell = row.querySelector('.twofa-status');
+
+                    if (result.status === 'has_secret') {
+                        twofaCell.innerHTML = '<span class="text-success">✅ 已设置</span>';
+                    } else if (result.status === 'empty') {
+                        twofaCell.innerHTML = '<span class="text-warning">⚠️ 秘钥为空</span>';
+                    } else if (result.status === 'no_file') {
+                        twofaCell.innerHTML = '<span class="text-danger">❌ 未设置</span>';
+                    } else {
+                        twofaCell.innerHTML = `<span class="text-muted">⚠️ 检查失败: ${result.error || ''}</span>`;
+                    }
+                } else {
+                    const row = document.querySelector(`tr[data-username="${username}"]`);
+                    const twofaCell = row.querySelector('.twofa-status');
+                    twofaCell.innerHTML = '<span class="text-muted">⚠️ 检查失败</span>';
+                }
+
+                updateProgress();
+            } catch (error) {
+                console.error(`检查 ${username} 2FA秘钥失败:`, error);
+                const row = document.querySelector(`tr[data-username="${username}"]`);
+                const twofaCell = row.querySelector('.twofa-status');
+                twofaCell.innerHTML = '<span class="text-muted">⚠️ 检查失败</span>';
+            }
+        }
+
+        function exportSelectedQRURLs() {
+            const usernames = getSelectedUsernames();
+
+            if (usernames.length === 0) {
+                alert('请至少选择一个用户');
+                return;
+            }
+
+            // 收集选中用户的QR网址
+            const exportData = [];
+            usernames.forEach(username => {
+                const sub = subordinates.find(s => s.username === username);
+                if (sub) {
+                    exportData.push({
+                        username: sub.username,
+                        qr_url: sub.qr_url || '未绑定服务器',
+                        is_leader: sub.is_leader ? '团队长' : '普通成员'
+                    });
+                }
+            });
+
+            if (exportData.length === 0) {
+                alert('没有找到选中用户的QR网址');
+                return;
+            }
+
+            // 生成CSV格式文本
+            let csvContent = '\uFEFF'; // UTF-8 BOM for Excel compatibility
+            csvContent += '用户名,角色,QR扫码网址\n';
+
+            exportData.forEach(item => {
+                csvContent += `${item.username},${item.is_leader},${item.qr_url}\n`;
+            });
+
+            // 创建下载链接
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+
+            link.setAttribute('href', url);
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+            link.setAttribute('download', `QR网址导出_${timestamp}.csv`);
+            link.style.visibility = 'hidden';
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            alert(`✅ 成功导出 ${exportData.length} 个用户的QR网址`);
+        }
+
+        // 退出登录
+        async function logout() {
+            if (!confirm('确定要退出登录吗？')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/team/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    // 重定向回登录页面
+                    window.location.href = '/team/{{ leader_username }}';
+                } else {
+                    alert('退出失败，请重试');
+                }
+            } catch (error) {
+                console.error('退出登录失败:', error);
+                alert('退出失败，请重试');
+            }
+        }
+
+        // 保存备注
+        async function saveNote(memberUsername, noteText) {
+            try {
+                const response = await fetch('/api/save_note', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        leader: leaderUsername,
+                        member: memberUsername,
+                        note: noteText.trim()
+                    })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    // 更新本地备注数据
+                    if (noteText.trim()) {
+                        notesData[memberUsername] = noteText.trim();
+                    } else {
+                        delete notesData[memberUsername];
+                    }
+
+                    // 显示成功提示（不打扰用户，使用console）
+                    console.log(`✓ 备注已保存: ${memberUsername} -> ${noteText}`);
+                } else {
+                    alert(`保存备注失败: ${result.error}`);
+                    console.error('保存备注失败:', result);
+                }
+            } catch (error) {
+                alert(`保存备注失败: ${error.message}`);
+                console.error('保存备注出错:', error);
+            }
+        }
+
+        // 清除备注
+        function clearNote(memberUsername) {
+            const input = document.querySelector(`.note-input[data-username="${memberUsername}"]`);
+            if (input) {
+                input.value = '';
+                saveNote(memberUsername, '');
+            }
+        }
+
+        // 设置今天的日期和初始化表格
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dateInput').value = today;
+
+            // 默认展开所有有子节点的用户
+            subordinatesOriginal.forEach(sub => {
+                if (sub.has_children) {
+                    expandedNodes.add(sub.username);
+                }
+            });
+
+            // 渲染第一页（默认不启用跨页选择，所以不需要预先加载selectedUsers）
+            renderTable();
+        });
+    </script>
+</body>
+</html>

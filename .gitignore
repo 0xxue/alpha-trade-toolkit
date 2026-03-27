@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Config (sensitive)
+config/servers.txt
+config/server_bindings.json
+config/team_passwords.json
+!config/.gitkeep
+
+# Account data (sensitive)
+account/new_account_headers_*.txt
+account/*.txt
+
+# Playwright
+playwright-browsers/
+
+# IDE
+.vscode/
+.idea/
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+log/
+
+# Database
+*.db
+*.sqlite
